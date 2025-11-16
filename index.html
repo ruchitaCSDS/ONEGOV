@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneGov Prototype</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN (Removed from here) -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Background to frame the app */
+            background-color: #f0f2f5;
+        }
+        
+        /* Brand Colors */
+        :root {
+            --brand-blue: #0A3D62; /* Deep Blue */
+            --brand-teal: #00A896; /* Teal */
+            --brand-light: #F9FAFB;
+            --brand-text: #1F2937;
+            --brand-text-light: #6B7280;
+        }
+
+        /* Phone frame */
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 90vh;
+            max-height: 850px;
+            border: 1px solid #d1d5db;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            overflow: hidden;
+            position: relative;
+            background-color: var(--brand-light);
+        }
+
+        /* Screen transitions */
+        .app-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            background-color: var(--brand-light);
+            transition: opacity 0.3s ease;
+            visibility: hidden;
+            opacity: 0;
+            padding-bottom: 72px; /* Space for nav bar */
+        }
+        .app-screen.active {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Custom button styles */
+        .btn-primary {
+            background-color: var(--brand-blue);
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #083150;
+        }
+        .btn-secondary {
+            background-color: var(--brand-teal);
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn-secondary:hover {
+            background-color: #008f7d;
+        }
+
+        /* AI Chat bubbles */
+        .chat-bubble-user {
+            background-color: var(--brand-blue);
+            color: white;
+            border-radius: 1.25rem 1.25rem 0 1.25rem;
+        }
+        .chat-bubble-bot {
+            background-color: #e5e7eb;
+            color: var(--brand-text);
+            border-radius: 1.25rem 1.25rem 1.25rem 0;
+        }
+        
+        /* Status Tracker */
+        .status-tracker {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+        .status-step {
+            display: flex;
+            align-items: flex-start;
+            position: relative;
+        }
+        .status-step:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 1rem;
+            top: 2rem;
+            width: 2px;
+            height: calc(100% - 1rem);
+            background-color: #d1d5db;
+            z-index: 1;
+        }
+        .status-dot {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            background-color: #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+        .status-step.completed .status-dot {
+            background-color: var(--brand-teal);
+        }
+         .status-step.completed:not(:last-child)::before {
+            background-color: var(--brand-teal);
+        }
+        .status-step.active .status-dot {
+            background-color: var(--brand-blue);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Remove scrollbars */
+        .app-screen::-webkit-scrollbar {
+            display: none;
+        }
+        .app-screen {
+            -ms-overflow-style: none; /* IE and Edge */
+            scrollbar-width: none; /* Firefox */
+        }
+        
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div id="app-container">
+
+        <!-- ===== 1. Splash Screen ===== -->
+        <div id="screen-splash" class="app-screen active flex flex-col items-center justify-center bg-[var(--brand-blue)] text-white p-8">
+            <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <h1 class="text-5xl font-extrabold mt-4">ONE GOV</h1>
+            <p class="text-lg mt-2 opacity-90">One Nation. One App.</p>
+            <div class="absolute bottom-10 text-center">
+                <div class="w-6 h-6 border-2 border-t-transparent border-white rounded-full animate-spin"></div>
+                <p class="text-sm mt-2">Loading...</p>
+            </div>
+        </div>
+        
+        <!-- ===== 2. Phone Login ===== -->
+        <div id="screen-login" class="app-screen p-8 flex flex-col justify-center">
+            <h1 class="text-3xl font-bold text-gray-800">Welcome to OneGov</h1>
+            <p class="text-gray-600 mt-2">Enter your phone number to begin.</p>
+            <div class="mt-8">
+                <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                <div class="flex mt-1">
+                    <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">+91</span>
+                    <input type="tel" id="phone" class="flex-1 block w-full rounded-none rounded-r-md sm:text-sm border-gray-300 focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]" placeholder="98765 43210">
+                </div>
+            </div>
+            <button onclick="showScreen('screen-otp')" class="btn-primary w-full py-3 rounded-lg mt-6 font-semibold text-lg">Send OTP</button>
+        </div>
+
+        <!-- ===== 3. OTP ===== -->
+        <div id="screen-otp" class="app-screen p-8 flex flex-col justify-center">
+            <button onclick="showScreen('screen-login')" class="absolute top-6 left-6 text-gray-600">
+                <i data-lucide="arrow-left"></i>
+            </button>
+            <h1 class="text-3xl font-bold text-gray-800">Enter OTP</h1>
+            <p class="text-gray-600 mt-2">We've sent a 6-digit code to +91 98765 43210.</p>
+            <div class="flex justify-between gap-2 mt-8">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                <input type="text" maxlength="1" class="w-14 h-14 text-center text-2xl font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+            </div>
+            <button onclick="showScreen('screen-aadhaar')" class="btn-primary w-full py-3 rounded-lg mt-6 font-semibold text-lg">Verify OTP</button>
+            <p class="text-center text-gray-600 text-sm mt-4">Didn't receive it? <a href="#" class="font-semibold text-[var(--brand-blue)]">Resend</a></p>
+        </div>
+
+        <!-- ===== 4. Aadhaar Verification ===== -->
+        <div id="screen-aadhaar" class="app-screen p-8 flex flex-col justify-center">
+             <button onclick="showScreen('screen-otp')" class="absolute top-6 left-6 text-gray-600">
+                <i data-lucide="arrow-left"></i>
+            </button>
+            <h1 class="text-3xl font-bold text-gray-800">Aadhaar Verification</h1>
+            <p class="text-gray-600 mt-2">Please enter your 12-digit Aadhaar number for personalization.</p>
+            <div class="mt-8">
+                <label for="aadhaar" class="block text-sm font-medium text-gray-700">Aadhaar Number</label>
+                <input type="text" id="aadhaar" class="w-full mt-1 p-3 text-lg font-semibold border-2 border-gray-300 rounded-lg focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]" placeholder="XXXX XXXX XXXX">
+            </div>
+            <p class="text-xs text-gray-500 mt-3"><i data-lucide="lock" class="inline-block w-3 h-3 mr-1"></i> Your information is secure and only used to customize your services.</p>
+            <button onclick="showScreen('screen-language')" class="btn-primary w-full py-3 rounded-lg mt-6 font-semibold text-lg">Verify Aadhaar</button>
+        </div>
+        
+        <!-- ===== 5. Select Language ===== -->
+        <div id="screen-language" class="app-screen p-8">
+            <h1 class="text-3xl font-bold text-gray-800 pt-10">Select Language</h1>
+            <p class="text-gray-600 mt-2">Choose your preferred language.</p>
+            <div class="grid grid-cols-2 gap-4 mt-8">
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">English</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">हिन्दी</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">తెలుగు</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">தமிழ்</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">ಕನ್ನಡ</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">বাংলা</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">मराठी</button>
+                <button onclick="login()" class="p-4 border rounded-lg text-lg font-semibold text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">More...</button>
+            </div>
+        </div>
+
+        <!-- ===== 6. Home Dashboard ===== -->
+        <div id="screen-dashboard" class="app-screen p-6 pb-24">
+            <!-- Header -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm text-gray-600">Welcome back,</p>
+                    <h1 class="text-2xl font-bold text-gray-800">Priya K.</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button class="text-gray-600 relative">
+                        <i data-lucide="bell"></i>
+                        <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-[var(--brand-light)]"></span>
+                    </button>
+                    <button onclick="showScreen('screen-profile')" class="w-10 h-10 rounded-full bg-gray-200">
+                        <img src="https://placehold.co/100x100/0A3D62/FFFFFF?text=P" class="w-10 h-10 rounded-full object-cover" alt="Profile">
+                    </button>
+                </div>
+            </div>
+
+            <!-- State Card -->
+            <div class="mt-6 p-5 rounded-xl bg-gradient-to-r from-[var(--brand-blue)] to-[var(--brand-teal)] text-white shadow-lg">
+                <div class="flex justify-between items-center">
+                    <p class="text-sm font-medium opacity-90">Your Home State</p>
+                    <i data-lucide="map-pin" class="w-5 h-5 opacity-90"></i>
+                </div>
+                <h2 class="text-3xl font-bold mt-1">Telangana</h2>
+            </div>
+            
+            <!-- AI Assistant Button -->
+            <button onclick="showScreen('screen-ai-assistant')" class="w-full flex items-center justify-between p-4 mt-6 bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <i data-lucide="mic" class="w-6 h-6 text-[var(--brand-blue)]"></i>
+                    <p class="ml-3 text-lg font-semibold text-gray-700">Talk to Assistant</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+            </button>
+            
+            <!-- Main Service Buttons -->
+            <div class="grid grid-cols-2 gap-4 mt-4">
+                <button onclick="showScreen('screen-state-services')" class="flex flex-col items-center justify-center p-5 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square hover:shadow-md transition-shadow">
+                    <i data-lucide="building-2" class="w-12 h-12 text-[var(--brand-teal)]"></i>
+                    <p class="mt-3 text-base font-semibold text-center text-gray-700">Your State Services</p>
+                </button>
+                <button onclick="showScreen('screen-central-services')" class="flex flex-col items-center justify-center p-5 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square hover:shadow-md transition-shadow">
+                    <i data-lucide="landmark" class="w-12 h-12 text-[var(--brand-blue)]"></i>
+                    <p class="mt-3 text-base font-semibold text-center text-gray-700">Central Services</p>
+                </button>
+            </div>
+            
+            <!-- Quick Links -->
+            <h3 class="text-lg font-semibold text-gray-800 mt-6 mb-3">Quick Links</h3>
+            <div class="grid grid-cols-4 gap-3">
+                <a onclick="showScreen('screen-service-info')" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="file-text" class="w-7 h-7 text-gray-600"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Birth Cert.</p>
+                </a>
+                 <a onclick="showScreen('screen-track')" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="history" class="w-7 h-7 text-gray-600"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Track Status</p>
+                </a>
+                 <a onclick="showScreen('screen-records')" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="folder-kanban" class="w-7 h-7 text-gray-600"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">My Records</p>
+                </a>
+                 <a onclick="showScreen('screen-schemes')" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="gift" class="w-7 h-7 text-gray-600"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Schemes</p>
+                </a>
+            </div>
+
+        </div>
+        
+        <!-- ===== 7. Search Screen ===== -->
+        <div id="screen-search" class="app-screen p-6">
+            <div class="flex items-center bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                <input type="text" id="search-input" class="w-full p-4 text-lg border-none focus:ring-0" placeholder="Search for services...">
+                <button onclick="runSearch()" class="p-4 text-gray-600">
+                    <i data-lucide="search" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <h3 class="text-lg font-semibold text-gray-800 mt-6 mb-3">Recent Searches</h3>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="setSearch('Birth Certificate')" class="py-1 px-3 bg-gray-200 text-gray-700 rounded-full text-sm">Birth Certificate</button>
+                <button onclick="setSearch('PAN Card')" class="py-1 px-3 bg-gray-200 text-gray-700 rounded-full text-sm">PAN Card</button>
+                <button onclick="setSearch('Scholarship')" class="py-1 px-3 bg-gray-200 text-gray-700 rounded-full text-sm">Scholarship</button>
+            </div>
+            
+            <h3 class="text-lg font-semibold text-gray-800 mt-6 mb-3">Showing "UP Scholarship" (Wrong State)</h3>
+             <div class="p-4 bg-yellow-100 border border-yellow-300 text-yellow-800 rounded-lg">
+                <p class="font-semibold">This service belongs to another state.</p>
+                <p class="text-sm">Showing similar services available in <strong>Telangana</strong> + central schemes.</p>
+            </div>
+            <button onclick="showScreen('screen-search-results')" class="mt-4 w-full py-2 px-4 rounded-lg bg-gray-200 text-gray-700 font-medium">See Demo Results for "Scholarship"</button>
+        </div>
+
+        <!-- ===== 8. Search Results ===== -->
+        <div id="screen-search-results" class="app-screen p-6 pb-24">
+            <button onclick="showScreen('screen-search')" class="flex items-center gap-2 text-gray-600 mb-4">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span class="font-medium">Search Results for "Scholarship"</span>
+            </button>
+            
+            <h3 class="text-xl font-bold text-[var(--brand-blue)] mb-3">Your State Services (Telangana)</h3>
+            <div class="space-y-3">
+                <a href="#" class="block p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Telangana Post-Matric Scholarship (PMS)</h4>
+                    <p class="text-sm text-gray-600 mt-1">For SC/ST/BC/EBC students studying in post-matric courses.</p>
+                </a>
+                <a href="#" class="block p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Telangana Pre-Matric Scholarship</h4>
+                    <p class="text-sm text-gray-600 mt-1">For minority students from Class I to X.</p>
+                </a>
+            </div>
+            
+            <h3 class="text-xl font-bold text-[var(--brand-blue)] mt-8 mb-3">Central Government Services</h3>
+             <div class="space-y-3">
+                <a href="#" class="block p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">National Scholarship Portal (NSP)</h4>
+                    <p class="text-sm text-gray-600 mt-1">One-stop platform for various central government scholarships.</p>
+                </a>
+                <a href="#" class="block p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Merit-cum-Means Scholarship</h4>
+                    <p class="text-sm text-gray-600 mt-1">For professional and technical courses.</p>
+                </a>
+            </div>
+        </div>
+        
+        <!-- ===== 9. State Services Screen ===== -->
+        <div id="screen-state-services" class="app-screen p-6 pb-24">
+            <button onclick="showScreen('screen-dashboard')" class="flex items-center gap-2 text-gray-600 mb-4">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span class="font-medium">State Services (Telangana)</span>
+            </button>
+            
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">Services by Department</h3>
+            <div class="grid grid-cols-3 gap-3">
+                <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="landmark" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Revenue</p>
+                </a>
+                 <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="car" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Transport</p>
+                </a>
+                 <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="graduation-cap" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Education</p>
+                </a>
+                 <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="heart-pulse" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Health</p>
+                </a>
+                 <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="woman" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Women & Child</p>
+                </a>
+                 <a href="#" class="flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200 aspect-square justify-center">
+                    <i data-lucide="home" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <p class="mt-2 text-xs font-medium text-center text-gray-600">Land</p>
+                </a>
+            </div>
+            
+            <h3 class="text-lg font-semibold text-gray-800 mt-6 mb-3">Popular Certificates</h3>
+            <div class="space-y-3">
+                <a onclick="showScreen('screen-service-info')" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Birth Certificate</h4>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+                </a>
+                <a href="#" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Caste Certificate</h4>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+                </a>
+                <a href="#" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Income Certificate</h4>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- ===== 10. Central Services Screen ===== -->
+        <div id="screen-central-services" class="app-screen p-6 pb-24">
+            <button onclick="showScreen('screen-dashboard')" class="flex items-center gap-2 text-gray-600 mb-4">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span class="font-medium">Central Services</span>
+            </button>
+            <div class="space-y-3">
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="file-text" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Aadhaar Services</h4>
+                        <p class="text-sm text-gray-600">Update address, download e-Aadhaar</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="book-marked" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Passport Seva</h4>
+                        <p class="text-sm text-gray-600">Apply for new passport, track status</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="credit-card" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">PAN Card Services</h4>
+                        <p class="text-sm text-gray-600">Apply for new PAN, make corrections</p>
+                    </div>
+                </a>
+                 <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="briefcase" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">EPFO Services</h4>
+                        <p class="text-sm text-gray-600">Check passbook, manage claims</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- ===== 11. Service Info Page ===== -->
+        <div id="screen-service-info" class="app-screen pb-24">
+            <div class="h-40 bg-gray-200 flex items-center justify-center">
+                 <i data-lucide="file-text" class="w-20 h-20 text-gray-500"></i>
+            </div>
+            <div class="p-6">
+                <button onclick="showScreen('screen-state-services')" class="absolute top-4 left-4 bg-white/70 p-2 rounded-full text-gray-800">
+                    <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                </button>
+                <h1 class="text-3xl font-bold text-gray-800">Birth Certificate</h1>
+                <p class="text-lg text-gray-600 mt-1">Revenue Department, Govt. of Telangana</p>
+                
+                <p class="mt-4 text-gray-700">Apply for a new birth certificate for newborns or get a certified copy of an existing one. This is a critical document for school admissions, passports, and other official needs.</p>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mt-6 mb-3">Required Documents</h3>
+                <ul class="list-disc list-inside space-y-1 text-gray-700">
+                    <li>Hospital discharge summary</li>
+                    <li>Parent's Aadhaar Cards</li>
+                    <li>Address proof</li>
+                </ul>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mt-6 mb-3">Fees</h3>
+                <p class="text-gray-700">₹20 Application Fee + ₹15 Service Charge</p>
+                
+                <div class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto p-4 bg-white border-t border-gray-200">
+                     <button onclick="showScreen('screen-apply-form')" class="btn-primary w-full py-3 rounded-lg font-semibold text-lg">Apply Now</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 12. Apply Form (AI Assisted) ===== -->
+        <div id="screen-apply-form" class="app-screen p-6 pb-24">
+            <button onclick="showScreen('screen-service-info')" class="flex items-center gap-2 text-gray-600 mb-4">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span class="font-medium">Apply: Birth Certificate</span>
+            </button>
+            
+            <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-3">
+                <i data-lucide="mic" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                <div>
+                    <p class="font-semibold text-[var(--brand-blue)]">AI Assistant is active!</p>
+                    <p class="text-sm text-gray-700">Tap the mic on a field to fill it with your voice.</p>
+                </div>
+            </div>
+            
+            <form class="space-y-4 mt-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Child's Name</label>
+                    <div class="flex items-center">
+                        <input type="text" class="flex-1 mt-1 p-3 border-gray-300 rounded-l-md focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]" value="Aarav Reddy">
+                        <button type="button" class="p-3 bg-gray-100 border-t border-r border-b border-gray-300 rounded-r-md text-[var(--brand-blue)]"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Auto-filled from profile. Tap to change.</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                     <div class="flex items-center">
+                        <input type="date" class="flex-1 mt-1 p-3 border-gray-300 rounded-l-md focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                         <button type="button" class="p-3 bg-gray-100 border-t border-r border-b border-gray-300 rounded-r-md text-[var(--brand-blue)]"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Hospital of Birth</label>
+                     <div class="flex items-center">
+                        <input type="text" class="flex-1 mt-1 p-3 border-gray-300 rounded-l-md focus:ring-[var(--brand-blue)] focus:border-[var(--brand-blue)]">
+                         <button type="button" class="p-3 bg-gray-100 border-t border-r border-b border-gray-300 rounded-r-md text-[var(--brand-blue)]"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Upload Documents</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                        <div class="space-y-1 text-center">
+                            <i data-lucide="upload-cloud" class="mx-auto h-12 w-12 text-gray-400"></i>
+                            <p class="text-sm text-gray-600">Tap to upload files</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="showScreen('screen-track')" class="btn-primary w-full py-3 rounded-lg font-semibold text-lg">Submit Application</button>
+            </form>
+        </div>
+
+        <!-- ===== 13. Track Page ===== -->
+        <div id="screen-track" class="app-screen p-6 pb-24">
+            <button onclick="showScreen('screen-dashboard')" class="flex items-center gap-2 text-gray-600 mb-4">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <span class="font-medium">Track Application</span>
+            </button>
+            <h1 class="text-3xl font-bold text-gray-800">Birth Certificate</h1>
+            <p class="text-lg text-gray-600 mt-1">Application ID: <span class="font-mono">TSRB-837492</span></p>
+            
+            <div class="mt-8 status-tracker">
+                <div class="status-step completed">
+                    <div class="status-dot"><i data-lucide="check" class="w-5 h-5 text-white"></i></div>
+                    <div class="ml-4 pb-8">
+                        <h4 class="font-semibold text-lg text-gray-800">Application Submitted</h4>
+                        <p class="text-gray-600 text-sm">Oct 28, 2025, 11:30 AM</p>
+                    </div>
+                </div>
+                <div class="status-step completed">
+                    <div class="status-dot"><i data-lucide="check" class="w-5 h-5 text-white"></i></div>
+                    <div class="ml-4 pb-8">
+                        <h4 class="font-semibold text-lg text-gray-800">Pending Verification</h4>
+                        <p class="text-gray-600 text-sm">Documents verified by MRO.</p>
+                        <p class="text-gray-600 text-sm">Oct 29, 2025, 02:15 PM</p>
+                    </div>
+                </div>
+                <div class="status-step active">
+                    <div class="status-dot"><i data-lucide="loader-2" class="w-5 h-5 text-white animate-spin"></i></div>
+                    <div class="ml-4 pb-8">
+                        <h4 class="font-semibold text-lg text-gray-800">Officer Approved</h4>
+                        <p class="text-gray-600 text-sm">Waiting for final approval and digital signature.</p>
+                    </div>
+                </div>
+                 <div class="status-step">
+                    <div class="status-dot"></div>
+                    <div class="ml-4 pb-8">
+                        <h4 class="font-semibold text-lg text-gray-500">Certificate Ready</h4>
+                        <p class="text-gray-500 text-sm">Your certificate will be available for download.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="w-full py-3 rounded-lg font-semibold text-lg bg-red-50 text-red-700 border border-red-200 mt-4">
+                <i data-lucide="alert-triangle" class="inline-block w-5 h-5 mr-2"></i> Report Bribe Attempt
+            </button>
+
+        </div>
+        
+        <!-- ===== 14. My Records ===== -->
+        <div id="screen-records" class="app-screen p-6 pb-24">
+            <h1 class="text-3xl font-bold text-gray-800 pt-6">My Records</h1>
+            <p class="text-gray-600 mt-1">All your official documents, in one place.</p>
+            
+            <div class="space-y-3 mt-8">
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="file-text" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Aadhaar Card</h4>
+                        <p class="text-sm text-gray-600">XXXX XXXX 1234</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="credit-card" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">PAN Card</h4>
+                        <p class="text-sm text-gray-600">ABCDE1234F</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="vote" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Voter ID</h4>
+                        <p class="text-sm text-gray-600">XYZ1234567</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="car" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Driving License</h4>
+                        <p class="text-sm text-gray-600">TS-09-2020-001234</p>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="heart-pulse" class="w-8 h-8 text-[var(--brand-blue)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Ayushman Bharat Card</h4>
+                        <p class="text-sm text-gray-600">1234 5678 9012</loc>
+                    </div>
+                </a>
+                <a href="#" class="flex items-center gap-4 p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <i data-lucide="file-check-2" class="w-8 h-8 text-[var(--brand-teal)]"></i>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">Birth Certificate (Aarav K.)</h4>
+                        <p class="text-sm text-green-700 font-medium">Ready for Download</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+        
+        <!-- ===== 15. Eligibility AI / Schemes ===== -->
+        <div id="screen-schemes" class="app-screen p-6 pb-24">
+            <h1 class="text-3xl font-bold text-gray-800 pt-6">Schemes for You</h1>
+            <p class="text-gray-600 mt-1">Based on your profile, you may be eligible for:</p>
+            
+            <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-3 mt-6">
+                <i data-lucide="info" class="w-10 h-10 text-[var(--brand-blue)]"></i>
+                <div>
+                    <p class="font-semibold text-[var(--brand-blue)]">Profile: 32 Yrs, Female, Telangana, SC, Income < 2LPA</p>
+                </div>
+            </div>
+            
+            <div class="space-y-3 mt-6">
+                <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Kalyana Lakshmi (Telangana)</h4>
+                    <p class="text-sm text-gray-600 mt-1">Financial assistance for marriage of SC/ST/BC brides.</p>
+                    <button class="btn-secondary py-2 px-4 rounded-lg text-sm font-semibold mt-3">1-Click Apply</button>
+                </div>
+                <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Arogya Lakshmi (Telangana)</h4>
+                    <p class="text-sm text-gray-600 mt-1">One full meal for pregnant and lactating women.</p>
+                    <button class="btn-secondary py-2 px-4 rounded-lg text-sm font-semibold mt-3">1-Click Apply</button>
+                </div>
+                 <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-semibold text-gray-800">Pradhan Mantri Ujjwala Yojana (Central)</h4>
+                    <p class="text-sm text-gray-600 mt-1">Deposit-free LPG connection for women.</p>
+                    <button class="btn-secondary py-2 px-4 rounded-lg text-sm font-semibold mt-3">1-Click Apply</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 16. AI Assistant ===== -->
+        <div id="screen-ai-assistant" class="app-screen flex flex-col h-full">
+            <div class="flex items-center justify-between p-4 bg-white border-b border-gray-200 shadow-sm">
+                <button onclick="showScreen('screen-dashboard')" class="text-gray-600">
+                    <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                </button>
+                <div class="text-center">
+                    <h2 class="text-lg font-semibold text-gray-800">OneGov Assistant</h2>
+                    <p class="text-xs text-green-600 font-medium">Online</p>
+                </div>
+                <button class="text-gray-600">
+                    <i data-lucide="settings" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <!-- Chat Area -->
+            <div id="chat-area" class="flex-1 p-4 space-y-4 overflow-y-auto">
+                <div class="flex justify-start">
+                    <div class="chat-bubble-bot p-3 max-w-[80%]">
+                        <p>Hello Priya! How can I help you today? You can ask me in English, Telugu, or Hindi.</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end">
+                    <div class="chat-bubble-user p-3 max-w-[80%]">
+                        <p>Birth certificate apply cheyyali.</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-start">
+                    <div class="chat-bubble-bot p-3 max-w-[80%]">
+                        <p>Sare amma, birth certificate kosam documents ready ga unnaya? Ippude cheddam. (Sure, do you have the documents ready for the birth certificate? We can do it right now.)</p>
+                        <p class="mt-2 text-sm">Would you like me to open the application form for you?</p>
+                        <button onclick="showScreen('screen-apply-form')" class="mt-2 py-1 px-3 bg-white border border-gray-300 rounded-full text-sm font-medium text-[var(--brand-blue)]">Yes, open the form</button>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Input Area -->
+            <div class="p-4 bg-white border-t border-gray-200">
+                <div class="flex items-center bg-gray-100 rounded-full">
+                    <input type="text" class="flex-1 bg-transparent p-3 px-5 border-none focus:ring-0" placeholder="Type or hold mic to talk...">
+                    <button class="p-3 text-[var(--brand-blue)]">
+                        <i data-lucide="mic" class="w-6 h-6"></i>
+                    </button>
+                    <button class="p-3 text-[var(--brand-blue)] pr-4">
+                        <i data-lucide="send" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 17. Profile Screen ===== -->
+        <div id="screen-profile" class="app-screen p-6 pb-24">
+            <h1 class="text-3xl font-bold text-gray-800 pt-6">Profile & Settings</h1>
+            
+            <div class="flex flex-col items-center mt-8">
+                <img src="https://placehold.co/150x150/0A3D62/FFFFFF?text=P" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg" alt="Profile">
+                <h2 class="text-2xl font-bold mt-3">Priya K.</h2>
+                <p class="text-gray-600">+91 98765 43210</p>
+                <p class="text-gray-600">Aadhaar: XXXX XXXX 1234</p>
+            </div>
+            
+            <div class="mt-8 space-y-2">
+                <a href="#" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="user" class="w-5 h-5 text-gray-600"></i>
+                        <span class="font-medium text-gray-700">Account Details</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+                </a>
+                <a href="#" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="languages" class="w-5 h-5 text-gray-600"></i>
+                        <span class="font-medium text-gray-700">Language (English)</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500"></i>
+                </a>
+                
+                <div class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="glasses" class="w-5 h-5 text-gray-600"></i>
+                        <span class="font-medium text-gray-700">Elder Mode</span>
+                    </div>
+                    <!-- Toggle Switch -->
+                    <button type="button" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-200 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2" role="switch" aria-checked="false">
+                        <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"></span>
+                    </button>
+                </div>
+                
+                 <a href="#" class="flex justify-between items-center p-4 bg-white rounded-lg shadow-sm border border-gray-200">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="log-out" class="w-5 h-5 text-red-600"></i>
+                        <span class="font-medium text-red-600">Logout</span>
+                    </div>
+                </a>
+            </div>
+            
+        </div>
+        
+        
+        <!-- ===== Bottom Nav Bar ===== -->
+        <nav class="absolute bottom-0 left-0 w-full h-[72px] bg-white border-t border-gray-200 flex justify-around items-center z-50">
+            <button onclick="showScreen('screen-dashboard')" class="flex flex-col items-center justify-center p-2 text-[var(--brand-blue)]">
+                <i data-lucide="home" class="w-6 h-6"></i>
+                <span class="text-xs font-medium">Home</span>
+            </button>
+            <button onclick="showScreen('screen-records')" class="flex flex-col items-center justify-center p-2 text-gray-600">
+                <i data-lucide="folder-kanban" class="w-6 h-6"></i>
+                <span class="text-xs font-medium">My Records</span>
+            </button>
+            <button onclick="showScreen('screen-ai-assistant')" class="flex flex-col items-center justify-center p-2 text-gray-600">
+                <div class="w-16 h-16 rounded-full bg-[var(--brand-blue)] flex items-center justify-center -mt-10 border-4 border-white shadow-lg">
+                    <i data-lucide="mic" class="w-8 h-8 text-white"></i>
+                </div>
+            </button>
+            <button onclick="showScreen('screen-track')" class="flex flex-col items-center justify-center p-2 text-gray-600">
+                <i data-lucide="history" class="w-6 h-6"></i>
+                <span class="text-xs font-medium">Track</span>
+            </button>
+            <button onclick="showScreen('screen-profile')" class="flex flex-col items-center justify-center p-2 text-gray-600">
+                <i data-lucide="user" class="w-6 h-6"></i>
+                <span class="text-xs font-medium">Profile</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- Lucide Icons CDN (Moved here, NO defer) -->
+    <script src="https://unpkg.com/lucide@latest/dist/lucide.js"></script>
+
+    <script>
+        let currentScreen = 'screen-splash';
+        let lucideReady = false;
+
+        /**
+         * Checks if the Lucide script has loaded.
+         * If not, it schedules itself to run again.
+         * If it is, it sets a flag and runs createIcons() for the first time.
+         */
+        function checkLucide() {
+            if (typeof lucide !== 'undefined') {
+                lucideReady = true;
+                try {
+                    lucide.createIcons(); // Run it once it's ready
+                } catch (e) {
+                    console.error("Error initializing Lucide icons:", e);
+                }
+            } else {
+                setTimeout(checkLucide, 50); // Keep checking every 50ms
+            }
+        }
+
+        // Function to show a specific screen
+        function showScreen(screenId) {
+            // Hide the current screen
+            const currentEl = document.getElementById(currentScreen);
+            if (currentEl) {
+                currentEl.classList.remove('active');
+            }
+            
+            // Show the new screen
+            const newEl = document.getElementById(screenId);
+            if (newEl) {
+                newEl.classList.add('active');
+                currentScreen = screenId;
+                
+                // Special handling for nav bar active state
+                updateNav(screenId);
+            }
+
+            // ! RE-CALL LUCIDE ICONS HERE !
+            // Only call this if the script is actually ready.
+            if (lucideReady) {
+                try {
+                    lucide.createIcons();
+                } catch (e) {
+                    console.error("Error creating icons on screen change:", e);
+                }
+            }
+        }
+        
+        // Update nav bar active states
+        function updateNav(screenId) {
+            const nav = document.querySelector('nav');
+            if (!nav) return;
+            
+            nav.querySelectorAll('button').forEach(btn => {
+                btn.classList.remove('text-[var(--brand-blue)]');
+                btn.classList.add('text-gray-600');
+            });
+            
+            let activeBtn;
+            if (screenId.includes('dashboard')) {
+                activeBtn = nav.querySelector('button:nth-child(1)');
+            } else if (screenId.includes('records')) {
+                activeBtn = nav.querySelector('button:nth-child(2)');
+            } else if (screenId.includes('ai-assistant')) {
+                 // The mic button is special, no active state needed
+            } else if (screenId.includes('track')) {
+                activeBtn = nav.querySelector('button:nth-child(4)');
+            } else if (screenId.includes('profile')) {
+                activeBtn = nav.querySelector('button:nth-child(5)');
+            }
+            
+            if(activeBtn) {
+                activeBtn.classList.add('text-[var(--brand-blue)]');
+                activeBtn.classList.remove('text-gray-600');
+            }
+        }
+        
+        // Simulate login flow
+        function login() {
+            showScreen('screen-dashboard');
+        }
+
+        // Simulate search
+        function runSearch() {
+            showScreen('screen-search-results');
+        }
+        
+        function setSearch(term) {
+            document.getElementById('search-input').value = term;
+            runSearch();
+        }
+
+        // Initial app load simulation
+        // Wrap everything in DOMContentLoaded to ensure Lucide (with 'defer')
+        // has loaded and executed.
+        window.addEventListener('DOMContentLoaded', () => {
+            
+            // ! START LUCIDE CHECK !
+            // This will poll until lucide is loaded and then run createIcons()
+            // for the first (splash) screen.
+            checkLucide();
+            
+            // Simulate splash screen duration
+            setTimeout(() => {
+                showScreen('screen-login');
+            }, 2500); // 2.5 seconds
+            
+            // Init nav
+            updateNav('screen-dashboard');
+        });
+    </script>
+</body>
+</html>
